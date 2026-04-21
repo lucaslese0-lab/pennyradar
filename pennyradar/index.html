@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PennyRadar">
+<meta name="theme-color" content="#0a0a0a">
+<title>PennyRadar</title>
+<link rel="manifest" href="/manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --card: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #f5c518;
+    --accent2: #ff4d4d;
+    --text: #f0f0f0;
+    --muted: #888;
+    --green: #00e676;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 10%, rgba(245,197,24,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 90%, rgba(255,77,77,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; }
+
+  /* Header */
+  header { padding: 32px 20px 16px; text-align: center; }
+
+  .logo {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(56px, 15vw, 80px);
+    letter-spacing: 4px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent) 0%, #ffaa00 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Search */
+  .search-wrap { padding: 12px 16px; }
+
+  .search-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .zip-row { display: flex; gap: 10px; }
+
+  .zip-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 0;
+  }
+
+  .zip-input:focus { border-color: var(--accent); }
+  .zip-input::placeholder { color: var(--muted); font-size: 13px; letter-spacing: 1px; }
+
+  .scan-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-family: 'Bebas Neue', cursive;
+    font-size: 19px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .scan-btn:active { transform: scale(0.96); background: #ffdd00; }
+  .scan-btn:disabled { opacity: 0.45; }
+
+  .store-filters { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    user-select: none;
+    transition: all 0.15s;
+  }
+
+  .pill.on { border-color: var(--accent); color: var(--accent); background: rgba(245,197,24,0.08); }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Tip bar */
+  .tip-bar {
+    margin: 0 16px 12px;
+    background: rgba(245,197,24,0.05);
+    border: 1px solid rgba(245,197,24,0.12);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .tip-bar strong { color: var(--accent); }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 50px 20px;
+  }
+
+  .radar-wrap {
+    width: 72px; height: 72px;
+    margin: 0 auto 18px;
+    position: relative;
+  }
+
+  .radar-ring {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    border: 2px solid rgba(245,197,24,0.3);
+    position: absolute;
+    animation: radarPing 2s ease-out infinite;
+  }
+
+  .radar-ring:nth-child(2) { animation-delay: 0.7s; }
+  .radar-ring:nth-child(3) { animation-delay: 1.4s; }
+
+  @keyframes radarPing {
+    0% { transform: scale(0.3); opacity: 1; border-color: var(--accent); }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+
+  .radar-core {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 20px var(--accent);
+  }
+
+  .load-label { color: var(--muted); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .load-step { color: var(--accent); font-size: 12px; margin-top: 6px; min-height: 18px; }
+
+  /* Results */
+  .results { padding: 0 16px 16px; }
+
+  .results-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+
+  .results-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .results-sub { font-size: 12px; color: var(--muted); }
+
+  .deals-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .deal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    animation: slideUp 0.35s ease both;
+    transition: transform 0.15s;
+  }
+
+  .deal:active { transform: scale(0.98); }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .deal.penny { border-left: 3px solid var(--accent2); }
+  .deal.hot   { border-left: 3px solid var(--accent); }
+  .deal.clear { border-left: 3px solid #00bcd4; }
+
+  .deal-ico {
+    font-size: 26px;
+    width: 42px; height: 42px;
+    background: var(--surface);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .deal-body { flex: 1; min-width: 0; }
+
+  .deal-name {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+
+  .deal-meta {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+
+  .stag {
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .stag.homedepot { background: rgba(249,99,2,0.15); color: #f96302; }
+  .stag.lowes     { background: rgba(0,73,144,0.15); color: #4d90e8; }
+  .stag.walmart   { background: rgba(0,113,206,0.12); color: #4da6ff; }
+  .stag.target    { background: rgba(204,0,0,0.12); color: #ff6666; }
+  .stag.dollar    { background: rgba(0,166,81,0.12); color: #00e676; }
+
+  .price-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .price {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 28px;
+    letter-spacing: 1px;
+  }
+
+  .price.penny { color: var(--accent2); }
+  .price.hot   { color: var(--accent); }
+  .price.clear { color: #00bcd4; }
+
+  .orig {
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .badge {
+    margin-left: auto;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  .badge.penny { background: rgba(255,77,77,0.15); color: var(--accent2); }
+  .badge.hot   { background: rgba(245,197,24,0.15); color: var(--accent); }
+  .badge.clear { background: rgba(0,188,212,0.12); color: #00bcd4; }
+
+  /* AI Chat */
+  .chat-wrap { padding: 0 16px 30px; }
+
+  .chat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+
+  .chat-hdr {
+    padding: 12px 16px;
+    background: rgba(245,197,24,0.05);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .chat-msgs {
+    padding: 14px;
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-msgs::-webkit-scrollbar { width: 3px; }
+  .chat-msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg { display: flex; gap: 8px; animation: msgIn 0.25s ease; }
+  .msg.me { flex-direction: row-reverse; }
+
+  @keyframes msgIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+  .av {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+
+  .av.bot { background: rgba(245,197,24,0.12); }
+  .av.me  { background: rgba(255,255,255,0.07); }
+
+  .bubble {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 78%;
+  }
+
+  .msg.me .bubble {
+    background: rgba(245,197,24,0.09);
+    border: 1px solid rgba(245,197,24,0.18);
+  }
+
+  .typing-dots { display:flex; gap:3px; align-items:center; padding: 2px 0; }
+  .typing-dots span {
+    width:5px; height:5px; border-radius:50%; background:var(--muted);
+    animation: tdot 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2){animation-delay:.2s}
+  .typing-dots span:nth-child(3){animation-delay:.4s}
+  @keyframes tdot{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-4px);opacity:1}}
+
+  .chat-input-row {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 13px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    min-width: 0;
+  }
+
+  .chat-input:focus { border-color: rgba(245,197,24,0.35); }
+  .chat-input::placeholder { color: var(--muted); }
+
+  .send-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    width: 38px; height: 38px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  .send-btn:active { transform: scale(0.93); }
+  .send-btn:disabled { opacity: 0.35; }
+
+  .empty {
+    text-align: center;
+    padding: 44px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 44px; margin-bottom: 10px; }
+  .empty-title { font-family:'Bebas Neue',cursive; font-size:22px; color:var(--text); letter-spacing:2px; margin-bottom:5px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">PennyRadar</div>
+    <div class="tagline">Clearance &amp; Penny Deals Near You</div>
+  </header>
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <div class="zip-row">
+        <input class="zip-input" id="zipIn" type="tel" maxlength="5" placeholder="Enter ZIP code...">
+        <button class="scan-btn" id="scanBtn" onclick="scan()">🔍 SCAN</button>
+      </div>
+      <div class="store-filters" id="filters">
+        <div class="pill on" data-s="homedepot" onclick="togglePill(this)"><span class="dot"></span>Home Depot</div>
+        <div class="pill on" data-s="lowes" onclick="togglePill(this)"><span class="dot"></span>Lowe's</div>
+        <div class="pill on" data-s="walmart" onclick="togglePill(this)"><span class="dot"></span>Walmart</div>
+        <div class="pill on" data-s="target" onclick="togglePill(this)"><span class="dot"></span>Target</div>
+        <div class="pill on" data-s="dollar" onclick="togglePill(this)"><span class="dot"></span>Dollar General</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip-bar">
+    💡 <strong>Tip:</strong> Penny items ring up $0.01 at self-checkout — always scan the product barcode, never the yellow tag.
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="radar-wrap">
+      <div class="radar-ring"></div>
+      <div class="radar-ring"></div>
+      <div class="radar-ring"></div>
+      <div class="radar-core"></div>
+    </div>
+    <div class="load-label">Scanning stores near you</div>
+    <div class="load-step" id="loadStep">Connecting...</div>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <div class="chat-wrap">
+    <div class="chat-box">
+      <div class="chat-hdr"><div class="live-dot"></div> PennyRadar AI</div>
+      <div class="chat-msgs" id="chatMsgs">
+        <div class="msg">
+          <div class="av bot">🤖</div>
+          <div class="bubble">Hey! Enter your ZIP to scan for penny deals, or ask me anything — clearance tips, tag decoding, store tricks, you name it.</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chatIn" placeholder="Ask about penny deals..." onkeydown="if(event.key==='Enter')chat()">
+        <button class="send-btn" id="sendBtn" onclick="chat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORE_MAP = {
+  homedepot: { name:'Home Depot', emoji:'🔨' },
+  lowes:     { name:"Lowe's",    emoji:'🏗️' },
+  walmart:   { name:'Walmart',   emoji:'🛒' },
+  target:    { name:'Target',    emoji:'🎯' },
+  dollar:    { name:'Dollar General', emoji:'💲' }
+};
+
+let active = new Set(['homedepot','lowes','walmart','target','dollar']);
+
+function togglePill(el) {
+  const s = el.dataset.s;
+  if (active.has(s)) {
+    if (active.size === 1) return;
+    active.delete(s); el.classList.remove('on');
+  } else {
+    active.add(s); el.classList.add('on');
+  }
+}
+
+const steps = [
+  'Locating stores near your ZIP...',
+  'Scanning Home Depot clearance...',
+  "Checking Lowe's markdowns...",
+  'Scanning Walmart rollbacks...',
+  'Hunting Target endcaps...',
+  'Pulling Dollar General penny list...',
+  'Cross-referencing penny signals...',
+  'Sorting by biggest discount...'
+];
+
+async function scan() {
+  const zip = document.getElementById('zipIn').value.trim();
+  if (!/^\d{5}$/.test(zip)) {
+    const el = document.getElementById('zipIn');
+    el.style.borderColor = 'var(--accent2)';
+    setTimeout(() => el.style.borderColor = '', 900);
+    return;
+  }
+
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true; btn.textContent = '⏳';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').innerHTML = '';
+
+  let si = 0;
+  const stepEl = document.getElementById('loadStep');
+  const iv = setInterval(() => { stepEl.textContent = steps[si++ % steps.length]; }, 650);
+
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ zip, stores: [...active] })
+    });
+    const data = await res.json();
+    clearInterval(iv);
+    document.getElementById('loading').style.display = 'none';
+    if (data.deals) renderDeals(data.deals, zip);
+    else throw new Error('No deals');
+  } catch {
+    clearInterval(iv);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('results').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Scan Failed</div><p>Check your connection and try again.</p></div>`;
+  }
+
+  btn.disabled = false; btn.textContent = '🔍 SCAN';
+}
+
+function renderDeals(deals, zip) {
+  const el = document.getElementById('results');
+  const pennies = deals.filter(d => d.price <= 0.01).length;
+
+  el.innerHTML = `
+    <div class="results-hdr">
+      <div class="results-title">Near ${zip}</div>
+      <div class="results-sub">${deals.length} deals • ${pennies} penny 🔥</div>
+    </div>
+    <div class="deals-list" id="dealsList"></div>
+  `;
+
+  const list = document.getElementById('dealsList');
+  deals.forEach((d, i) => {
+    const store = STORE_MAP[d.store] || { name: d.store, emoji:'🏪' };
+    const isPenny = d.price <= 0.01;
+    const cat = isPenny ? 'penny' : d.category === 'hot' ? 'hot' : 'clear';
+    const savings = d.originalPrice ? Math.round((1 - d.price / d.originalPrice) * 100) : null;
+    const badgeText = isPenny ? '🔴 PENNY' : savings ? `${savings}% OFF` : 'CLEARANCE';
+
+    const card = document.createElement('div');
+    card.className = `deal ${cat}`;
+    card.style.animationDelay = `${i * 0.055}s`;
+    card.innerHTML = `
+      <div class="deal-ico">${d.emoji || store.emoji}</div>
+      <div class="deal-body">
+        <div class="deal-name">${d.name}</div>
+        <div class="deal-meta">
+          <span class="stag ${d.store}">${store.name}</span>
+          ${d.sku ? `<span>SKU ${d.sku}</span>` : ''}
+          ${d.tip ? `<span>💡 ${d.tip}</span>` : ''}
+        </div>
+        <div class="price-row">
+          <span class="price ${cat}">$${Number(d.price).toFixed(2)}</span>
+          ${d.originalPrice ? `<span class="orig">$${Number(d.originalPrice).toFixed(2)}</span>` : ''}
+          <span class="badge ${cat}">${badgeText}</span>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// Chat
+let history = [];
+
+async function chat() {
+  const inp = document.getElementById('chatIn');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  document.getElementById('sendBtn').disabled = true;
+
+  addMsg(msg, 'me');
+  history.push({ role: 'user', content: msg });
+  const tid = addTyping();
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: history })
+    });
+    const data = await res.json();
+    removeTyping(tid);
+    history.push({ role: 'assistant', content: data.reply });
+    addMsg(data.reply, 'bot');
+  } catch {
+    removeTyping(tid);
+    addMsg('Connection issue — try again!', 'bot');
+  }
+
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function addMsg(text, who) {
+  const box = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.className = `msg ${who === 'me' ? 'me' : ''}`;
+  d.innerHTML = `<div class="av ${who === 'me' ? 'me' : 'bot'}">${who === 'me' ? '👤' : '🤖'}</div><div class="bubble">${text}</div>`;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addTyping() {
+  const box = document.getElementById('chatMsgs');
+  const id = 'ty' + Date.now();
+  const d = document.createElement('div');
+  d.className = 'msg'; d.id = id;
+  d.innerHTML = `<div class="av bot">🤖</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+document.getElementById('zipIn').addEventListener('keydown', e => { if (e.key === 'Enter') scan(); });
+</script>
+</body>
+</html>
